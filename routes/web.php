@@ -1,24 +1,23 @@
 <?php
 
+use App\Http\Controllers\BookController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return redirect()->route('login');
+    return redirect()->route('books.index');
 });
 
-Route::middleware('auth')->group(function () {
-    Route::get('/books', function () {
-        $genres = collect([
-            (object) ['id' => 1, 'name' => 'プログラミング・IT'],
-            (object) ['id' => 2, 'name' => '小説・文学'],
-            (object) ['id' => 3, 'name' => 'ビジネス・実用書'],
-        ]);
+// スコープ外機能の仮ルート
+Route::get('/ranking', fn() => redirect()->route('books.index'))->name('ranking.index');
+Route::get('/genres', fn() => redirect()->route('books.index'))->name('genres.index');
+Route::get('/favorites', fn() => redirect()->route('books.index'))->name('favorites.index');
 
-        return view('books.index', compact('genres'));
-    })->name('books.index');
+Route::middleware(['auth'])->group(function () {
+    Route::resource('books', BookController::class)->except(['index', 'show']);
 
-    Route::get('/books/create', fn() => '本登録画面（準備中）')->name('books.create');
-
-    Route::get('/tasks', fn() => 'タスク一覧（準備中）')->name('tasks.index');
-    Route::get('/categories', fn() => 'カテゴリー一覧（準備中）')->name('categories.index');
+    // 下は仮ルートです
+Route::match(['get', 'post'], '/favorites/{book}/toggle', fn($book) => redirect()->back())->name('favorites.toggle');
+    Route::post('/books/{book}/reviews', fn($book) => redirect()->back())->name('reviews.store');
 });
+
+Route::resource('books', BookController::class)->only(['index', 'show']);
