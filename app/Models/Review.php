@@ -28,7 +28,7 @@ class Review extends Model
         return $this->belongsTo(Book::class);
     }
 
-    public function likedByUsers(): BelongsToMany
+    public function likes(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'review_likes')->withTimestamps();
     }

@@ -17,11 +17,19 @@ class Book extends Model
         'title',
         'author',
         'isbn',
-        'published_at',
+        'published_date',
         'description',
         'image_url',
     ];
 
+    protected $casts = [
+        'published_date' => 'date:Y-m-d',
+    ];
+
+    public function getPublishedDateAttribute($value)
+    {
+        return $value ? \Carbon\Carbon::parse($value)->format('Y-m-d') : null;
+    }
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
