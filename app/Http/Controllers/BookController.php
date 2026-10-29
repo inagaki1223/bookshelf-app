@@ -38,18 +38,18 @@ class BookController extends Controller
     }
 
     public function show(Book $book)
-    {
-        $book->load([
-            'genres',
-            'reviews' => function ($query) {
-                $query->withCount('likes')
-                    ->latest();
-            },
-            'reviews.user',
-        ]);
+{
+    $book->load([
+        'genres',
+        'reviews' => function ($query) {
+            $query->latest();
+        },
+        'reviews.user',
+        'reviews.likedByUsers',
+    ]);
 
-        return view('books.show', compact('book'));
-    }
+    return view('books.show', compact('book'));
+}
 
     public function edit(Book $book)
     {
