@@ -8,9 +8,6 @@ use Illuminate\Database\Seeder;
 
 class ReviewLikeSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
         $allUsers = User::all();

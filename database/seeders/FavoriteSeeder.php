@@ -13,29 +13,23 @@ class FavoriteSeeder extends Seeder
      */
     public function run(): void
     {
-        $favoriteData = [
-            [
-                'user_email' => 'yamada@example.com',
-                'book_isbn' => '978-4-00-000001-1',
-            ],
-            [
-                'user_email' => 'yamada@example.com',
-                'book_isbn' => '978-4-00-000002-8',
-            ],
-            [
-                'user_email' => 'suzuki@example.com',
-                'book_isbn' => '978-4-00-000001-1',
-            ],
-        ];
+        $users = User::all();
+        $books = Book::all();
 
-        foreach ($favoriteData as $data) {
-            $user = User::where('email', $data['user_email'])->first();
-            $book = Book::where('isbn', $data['book_isbn'])->first();
+        // ユーザーまたは書籍が存在しない場合は処理をスキップ
+        if ($users->isEmpty() || $books->isEmpty()) {
+            return;
+        }
 
-            if (!$user || !$book) {
-                continue;
-            }
-            $user->favoriteBooks()->syncWithoutDetaching([$book->id]);
+        foreach ($users as $index => $user) {
+            // 各ユーザーに 3〜5 冊を配分（3, 4, 5, 3, 4... のように可変）
+            $favoriteCount = [3, 4, 5][$index % 3];
+
+            // ランダムに書籍を取得（重複しないようにランダムにピックアップ）
+            $randomBookIds = $books->random(min($favoriteCount, $books->count()))->pluck('id')->toArray();
+
+            // 指定の syncWithoutDetaching を使用してお気に入り登録
+            $user->favoriteBooks()->syncWithoutDetaching($randomBookIds);
         }
     }
 }
