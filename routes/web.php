@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\FavoriteController;
+use App\Http\Controllers\GenreController;
 use App\Http\Controllers\RankingController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ReviewLikeController;
@@ -14,10 +15,10 @@ Route::get('/', function () {
 // ランキング表示（ゲストアクセス可能）
 Route::get('/ranking', RankingController::class)->name('ranking.index');
 
-// スコープ外機能の仮ルート
-Route::get('/genres', fn() => redirect()->route('books.index'))->name('genres.index');
-
 Route::middleware(['auth'])->group(function () {
+    // ジャンル管理機能（全アクション認証必須）
+    Route::resource('genres', GenreController::class);
+
     // 書籍管理機能
     Route::resource('books', BookController::class)->except(['index', 'show']);
 

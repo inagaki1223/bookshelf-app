@@ -3,11 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Book;
-use Illuminate\Http\Request;
 
 class FavoriteController extends Controller
 {
-
     public function index()
     {
         $books = auth()->user()->favoriteBooks()->paginate(10);

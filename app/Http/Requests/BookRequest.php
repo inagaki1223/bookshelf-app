@@ -67,5 +67,3 @@ class BookRequest extends FormRequest
         ];
     }
 }
-
-

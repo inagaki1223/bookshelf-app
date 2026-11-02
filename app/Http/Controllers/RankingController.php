@@ -3,11 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Book;
-use Illuminate\Http\Request;
 
 class RankingController extends Controller
 {
-
     public function __invoke()
     {
         $rankedBooks = Book::has('reviews')

@@ -3,10 +3,8 @@
 namespace Database\Factories;
 
 use App\Models\Book;
-use App\Models\Review;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
-
 
 class ReviewFactory extends Factory
 {
@@ -27,7 +25,7 @@ class ReviewFactory extends Factory
 
     public function excellent(): static
     {
-        return $this->state(fn(array $attributes) => [
+        return $this->state(fn (array $attributes) => [
             'rating' => 5,
         ]);
     }
