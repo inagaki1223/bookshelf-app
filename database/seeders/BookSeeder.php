@@ -15,7 +15,7 @@ class BookSeeder extends Seeder
     public function run(): void
     {
         $user = User::first();
-        if (!$user) {
+        if (! $user) {
             return;
         }
 

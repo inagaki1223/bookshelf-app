@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\BookRequest;
 use App\Models\Book;
 use App\Models\Genre;
-use App\Http\Requests\BookRequest;
-use Illuminate\Http\Request;
 
 class BookController extends Controller
 {
@@ -38,18 +37,18 @@ class BookController extends Controller
     }
 
     public function show(Book $book)
-{
-    $book->load([
-        'genres',
-        'reviews' => function ($query) {
-            $query->latest();
-        },
-        'reviews.user',
-        'reviews.likedByUsers',
-    ]);
+    {
+        $book->load([
+            'genres',
+            'reviews' => function ($query) {
+                $query->latest();
+            },
+            'reviews.user',
+            'reviews.likedByUsers',
+        ]);
 
-    return view('books.show', compact('book'));
-}
+        return view('books.show', compact('book'));
+    }
 
     public function edit(Book $book)
     {
