@@ -20,7 +20,7 @@ class BookFactory extends Factory
             'author' => $this->faker->name(),
             'isbn' => $this->faker->unique()->isbn13(),
             'description' => $this->faker->realText(100),
-            'published_at' => $this->faker->dateTimeBetween('-5 years', 'now'),
+            'published_date' => $this->faker->dateTimeBetween('-5 years', 'now')->format('Y-m-d'),
         ];
     }
 }
