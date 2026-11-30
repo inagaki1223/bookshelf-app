@@ -3,11 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Models\Book;
+use Illuminate\Support\Collection;
+use Illuminate\View\View;
 
 class RankingController extends Controller
 {
-    public function __invoke()
+    /**
+     * レビュー評価と件数に基づく書籍ランキングを表示する。
+     */
+    public function __invoke(): View
     {
+        /** @var Collection<int, Book> $rankedBooks */
         $rankedBooks = Book::has('reviews')
             ->withCount('reviews')
             ->withAvg('reviews', 'rating')

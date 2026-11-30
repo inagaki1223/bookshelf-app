@@ -15,18 +15,14 @@ class BookRequest extends FormRequest
         return true;
     }
 
-    protected function prepareForValidation(): void
-    {
-        if ($this->has('published_date')) {
-            $this->merge([
-                'published_at' => $this->input('published_date'),
-            ]);
-        }
-    }
-
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
-        $bookId = $this->route('book')?->id;
+        $bookId = $this->route('book')?->id ?? $this->route('book');
 
         return [
             'title' => ['required', 'string', 'max:255'],
@@ -39,12 +35,17 @@ class BookRequest extends FormRequest
             ],
             'published_date' => ['nullable', 'date'],
             'genres' => ['required', 'array', 'min:1'],
-            'genres.*' => ['exists:genres,id'],
+            'genres.*' => ['integer', 'exists:genres,id'],
             'image_url' => ['nullable', 'url', 'max:255'],
             'description' => ['nullable', 'string'],
         ];
     }
 
+    /**
+     * Get custom attributes for validator errors.
+     *
+     * @return array<string, string>
+     */
     public function attributes(): array
     {
         return [
@@ -59,11 +60,18 @@ class BookRequest extends FormRequest
         ];
     }
 
+    /**
+     * Get the error messages for the defined validation rules.
+     *
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [
+            'isbn.unique' => 'このISBNはすでに登録されています。',
             'genres.required' => 'ジャンルは1つ以上選択してください。',
             'genres.min' => 'ジャンルは1つ以上選択してください。',
+            'genres.*.exists' => '選択されたジャンルが存在しません。',
         ];
     }
 }

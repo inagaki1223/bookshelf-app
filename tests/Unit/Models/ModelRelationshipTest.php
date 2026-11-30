@@ -6,6 +6,7 @@ use App\Models\Book;
 use App\Models\Genre;
 use App\Models\Review;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -61,7 +62,8 @@ class ModelRelationshipTest extends TestCase
         $this->assertTrue($book->reviews->contains($review));
         $this->assertTrue($book->genres->contains($genre));
         $this->assertTrue($book->favoritedByUsers->contains($user));
-        $this->assertSame('2026-11-25', $book->published_date);
+        $this->assertInstanceOf(Carbon::class, $book->published_date);
+        $this->assertSame('2026-11-25', $book->published_date->format('Y-m-d'));
     }
 
     /**

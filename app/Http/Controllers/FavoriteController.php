@@ -3,19 +3,34 @@
 namespace App\Http\Controllers;
 
 use App\Models\Book;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
 
 class FavoriteController extends Controller
 {
-    public function index()
+    /**
+     * お気に入り書籍一覧を表示する。
+     */
+    public function index(): View
     {
-        $books = auth()->user()->favoriteBooks()->paginate(10);
+        /** @var User $user */
+        $user = auth()->user();
+
+        $books = $user->favoriteBooks()->paginate(10);
 
         return view('favorites.index', compact('books'));
     }
 
-    public function toggle(Book $book)
+    /**
+     * お気に入り登録状態を切り替える。
+     */
+    public function toggle(Book $book): RedirectResponse
     {
-        auth()->user()->favoriteBooks()->toggle($book->id);
+        /** @var User $user */
+        $user = auth()->user();
+
+        $user->favoriteBooks()->toggle($book->id);
 
         return redirect()->back();
     }
