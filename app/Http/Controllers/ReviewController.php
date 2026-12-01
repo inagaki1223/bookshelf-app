@@ -6,12 +6,17 @@ use App\Http\Requests\ReviewRequest;
 use App\Models\Book;
 use App\Models\Review;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
 
 class ReviewController extends Controller
 {
     use AuthorizesRequests;
 
-    public function store(ReviewRequest $request, Book $book)
+    /**
+     * レビューを投稿する。
+     */
+    public function store(ReviewRequest $request, Book $book): RedirectResponse
     {
         $book->reviews()->create([
             'user_id' => auth()->id(),
@@ -23,14 +28,20 @@ class ReviewController extends Controller
             ->with('status', 'レビューを投稿しました。');
     }
 
-    public function edit(Review $review)
+    /**
+     * レビュー編集フォームを表示する。
+     */
+    public function edit(Review $review): View
     {
         $this->authorize('update', $review);
 
         return view('reviews.edit', compact('review'));
     }
 
-    public function update(ReviewRequest $request, Review $review)
+    /**
+     * レビューを更新する。
+     */
+    public function update(ReviewRequest $request, Review $review): RedirectResponse
     {
         $this->authorize('update', $review);
 
@@ -40,7 +51,10 @@ class ReviewController extends Controller
             ->with('status', 'レビューを更新しました。');
     }
 
-    public function destroy(Review $review)
+    /**
+     * レビューを削除する。
+     */
+    public function destroy(Review $review): RedirectResponse
     {
         $this->authorize('delete', $review);
 

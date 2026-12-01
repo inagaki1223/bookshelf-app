@@ -38,3 +38,12 @@ Route::middleware(['auth'])->group(function () {
 
 // 公開ルート（閲覧用）
 Route::resource('books', BookController::class)->only(['index', 'show']);
+
+//ダミールート
+Route::middleware('auth')->group(function () {
+    Route::get('/reading-plans', fn() => 'reading-plans index')->name('reading-plans.index');
+    Route::get('/reading-plans/create', fn() => 'reading-plans create')->name('reading-plans.create');
+    Route::post('/reading-plans', fn() => redirect()->route('reading-plans.index'))->name('reading-plans.store');
+    Route::get('/notifications', fn() => 'notifications index')->name('notifications.index');
+    Route::get('/reports', fn() => 'reports index')->name('reports.index');
+});
