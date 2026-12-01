@@ -8,6 +8,8 @@ use App\Http\Requests\Api\V1\UpdateApiBookRequest;
 use App\Http\Resources\Api\V1\BookDetailResource;
 use App\Http\Resources\Api\V1\BookResource;
 use App\Models\Book;
+use App\Models\User;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -15,6 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class BookController extends Controller
 {
+    use AuthorizesRequests;
+
     public function index(Request $request): AnonymousResourceCollection
     {
         $query = Book::query()
@@ -45,8 +49,10 @@ class BookController extends Controller
 
     public function store(StoreApiBookRequest $request): JsonResponse
     {
-        $data = array_merge($request->safe()->except('genres'), ['user_id' => 1]);
-        $book = Book::create($data);
+        /** @var User $user */
+        $user = $request->user();
+
+        $book = $user->books()->create($request->safe()->except('genres'));
 
         if ($request->has('genres')) {
             $book->genres()->attach($request->input('genres'));
@@ -68,6 +74,8 @@ class BookController extends Controller
 
     public function update(UpdateApiBookRequest $request, Book $book): BookDetailResource
     {
+        $this->authorize('update', $book);
+
         $book->update($request->safe()->except('genres'));
 
         if ($request->has('genres')) {
@@ -81,6 +89,8 @@ class BookController extends Controller
 
     public function destroy(Book $book): JsonResponse
     {
+        $this->authorize('delete', $book);
+
         $book->delete();
 
         return response()->json([

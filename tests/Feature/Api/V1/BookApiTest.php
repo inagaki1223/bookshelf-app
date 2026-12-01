@@ -7,6 +7,7 @@ use App\Models\Genre;
 use App\Models\Review;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class BookApiTest extends TestCase
@@ -33,7 +34,6 @@ class BookApiTest extends TestCase
         ]);
         $book2->genres()->attach($genre2->id);
 
-        // 全件取得
         $this->getJson('/api/v1/books')
             ->assertStatus(200)
             ->assertJsonCount(2, 'data')
@@ -54,13 +54,11 @@ class BookApiTest extends TestCase
                 'meta',
             ]);
 
-        // キーワード検索
         $this->getJson('/api/v1/books?keyword=Laravel')
             ->assertStatus(200)
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.title', 'Laravel実践入門');
 
-        // ジャンルID絞り込み
         $this->getJson('/api/v1/books?genre_id=' . $genre2->id)
             ->assertStatus(200)
             ->assertJsonCount(1, 'data')
@@ -68,12 +66,11 @@ class BookApiTest extends TestCase
     }
 
     /**
-     * POST /api/v1/books - 書籍新規登録（201 Created）
+     * POST /api/v1/books - 未認証は 401、認証済みは 201 Created
      */
     public function test_can_create_book_via_api(): void
     {
-        // store() 内で user_id => 1 が指定されるため ID=1 のユーザーを作成
-        User::factory()->create(['id' => 1]);
+        $user = User::factory()->create();
         $genres = Genre::factory()->count(2)->create();
 
         $payload = [
@@ -86,6 +83,13 @@ class BookApiTest extends TestCase
             'image_url' => 'https://example.com/api-book.jpg',
         ];
 
+        // 未認証は 401
+        $this->postJson('/api/v1/books', $payload)
+            ->assertStatus(401);
+
+        // 認証済みは 201
+        Sanctum::actingAs($user);
+
         $response = $this->postJson('/api/v1/books', $payload);
 
         $response->assertStatus(201)
@@ -94,6 +98,7 @@ class BookApiTest extends TestCase
             ->assertJsonCount(2, 'data.genres');
 
         $this->assertDatabaseHas('books', [
+            'user_id' => $user->id,
             'title' => 'API登録書籍',
             'isbn' => '9784123456789',
         ]);
@@ -104,6 +109,9 @@ class BookApiTest extends TestCase
      */
     public function test_create_book_validation_error(): void
     {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
         $this->postJson('/api/v1/books', [
             'title' => '',
             'author' => '',
@@ -118,16 +126,16 @@ class BookApiTest extends TestCase
      */
     public function test_can_show_book_detail_and_returns_404_when_not_found(): void
     {
-        $user = User::factory()->create(['name' => 'レビュアー太郎']);
-        $genre = Genre::factory()->create();
+        $reviewer = User::factory()->create(['name' => 'レビュアー太郎']);
+        $genre = Genre::factory()->create(['name' => '技術書']);
         $book = Book::factory()->create(['title' => '詳細テスト書籍']);
         $book->genres()->attach($genre->id);
 
         Review::factory()->create([
-            'user_id' => $user->id,
             'book_id' => $book->id,
+            'user_id' => $reviewer->id,
             'rating' => 5,
-            'comment' => '最高の書籍です',
+            'comment' => 'とても分かりやすいです。',
         ]);
 
         $this->getJson('/api/v1/books/' . $book->id)
@@ -137,22 +145,38 @@ class BookApiTest extends TestCase
             ->assertJsonPath('data.reviews_count', 1)
             ->assertJsonPath('data.reviews.0.user_name', 'レビュアー太郎');
 
-        // 存在しないIDは 404
         $this->getJson('/api/v1/books/999999')
             ->assertStatus(404);
     }
 
     /**
-     * PUT /api/v1/books/{book} - 書籍更新およびバリデーションエラー
+     * PUT /api/v1/books/{book} - 所有者のみ更新可能（未認証 401 / 他人 403 / バリデーション 422）
      */
     public function test_can_update_book_via_api(): void
     {
+        $owner = User::factory()->create();
+        $otherUser = User::factory()->create();
         $genre1 = Genre::factory()->create();
         $genre2 = Genre::factory()->create();
-        $book = Book::factory()->create(['title' => '更新前タイトル']);
+        $book = Book::factory()->create([
+            'user_id' => $owner->id,
+            'title' => '更新前タイトル',
+        ]);
         $book->genres()->attach($genre1->id);
 
-        // 正常更新
+        // 未認証は 401
+        $this->putJson('/api/v1/books/' . $book->id, [
+            'title' => '未認証更新タイトル',
+        ])->assertStatus(401);
+
+        // 他ユーザーは 403
+        Sanctum::actingAs($otherUser);
+        $this->putJson('/api/v1/books/' . $book->id, [
+            'title' => '他人更新タイトル',
+        ])->assertStatus(403);
+
+        // 所有者は正常更新（200）
+        Sanctum::actingAs($owner);
         $this->putJson('/api/v1/books/' . $book->id, [
             'title' => '更新後タイトル',
             'genres' => [$genre2->id],
@@ -166,7 +190,7 @@ class BookApiTest extends TestCase
             'title' => '更新後タイトル',
         ]);
 
-        // バリデーションエラー（空配列のジャンル）
+        // バリデーションエラー（422）
         $this->putJson('/api/v1/books/' . $book->id, [
             'genres' => [],
         ])
@@ -175,12 +199,27 @@ class BookApiTest extends TestCase
     }
 
     /**
-     * DELETE /api/v1/books/{book} - 書籍削除
+     * DELETE /api/v1/books/{book} - 所有者のみ削除可能（未認証 401 / 他人 403）
      */
     public function test_can_delete_book_via_api(): void
     {
-        $book = Book::factory()->create();
+        $owner = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $book = Book::factory()->create([
+            'user_id' => $owner->id,
+        ]);
 
+        // 未認証は 401
+        $this->deleteJson('/api/v1/books/' . $book->id)
+            ->assertStatus(401);
+
+        // 他ユーザーは 403
+        Sanctum::actingAs($otherUser);
+        $this->deleteJson('/api/v1/books/' . $book->id)
+            ->assertStatus(403);
+
+        // 所有者は正常削除（200）
+        Sanctum::actingAs($owner);
         $this->deleteJson('/api/v1/books/' . $book->id)
             ->assertStatus(200)
             ->assertJson([
