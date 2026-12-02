@@ -121,6 +121,23 @@ class BookApiTest extends TestCase
             ->assertJsonValidationErrors(['title', 'author', 'genres']);
     }
 
+    public function test_authenticated_user_can_create_book_using_bearer_token(): void
+    {
+        $user = User::factory()->create();
+        $genre = Genre::factory()->create();
+        $token = $user->createToken('api-token')->plainTextToken;
+
+        $payload = [
+            'title' => 'Sanctum認証テスト書籍',
+            'author' => 'テスト著者',
+            'genres' => [$genre->id],
+        ];
+
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/books', $payload)
+            ->assertStatus(201);
+    }
+
     /**
      * GET /api/v1/books/{book} - 書籍詳細取得（レビュー含む）および 404
      */
