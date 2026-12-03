@@ -6,8 +6,11 @@ use App\Http\Requests\BookRequest;
 use App\Models\Book;
 use App\Models\Genre;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Http;
 use Illuminate\View\View;
 
 class BookController extends Controller
@@ -15,11 +18,101 @@ class BookController extends Controller
     /**
      * 書籍一覧を表示する。
      */
-    public function index(): View
+    public function index(Request $request): View
     {
-        $books = Book::with(['genres'])->latest()->paginate(10);
+        $keyword = trim((string) $request->input('keyword', ''));
+        $genreId = $request->input('genre');
+        $sort = (string) $request->input('sort', 'latest');
 
-        return view('books.index', compact('books'));
+        $query = Book::query()
+            ->with(['genres'])
+            ->withAvg('reviews', 'rating');
+
+        if ($keyword !== '') {
+            $query->where(function ($q) use ($keyword) {
+                $q->where('title', 'like', "%{$keyword}%")
+                    ->orWhere('author', 'like', "%{$keyword}%");
+            });
+        }
+
+        if (!empty($genreId)) {
+            $query->whereHas('genres', function ($q) use ($genreId) {
+                $q->where('genres.id', $genreId);
+            });
+        }
+
+        match ($sort) {
+            'oldest' => $query->oldest(),
+            'title' => $query->orderBy('title', 'asc'),
+            'rating' => $query->orderByRaw('reviews_avg_rating IS NULL ASC')
+                ->orderByDesc('reviews_avg_rating')
+                ->latest(),
+            default => $query->latest(),
+        };
+
+        $books = $query->paginate(10)->withQueryString();
+        $genres = Genre::orderBy('name')->get();
+
+        return view('books.index', compact('books', 'genres'));
+    }
+
+    /**
+     * ISBN（13桁）から Google Books API で書籍情報を取得する。
+     */
+    public function searchByIsbn(string $isbn): JsonResponse
+    {
+        $normalizedIsbn = preg_replace('/[^0-9]/', '', $isbn) ?? '';
+
+        if (!preg_match('/^\d{13}$/', $normalizedIsbn)) {
+            return response()->json([
+                'error' => 'ISBNは13桁の数字で入力してください。',
+            ], 422);
+        }
+
+        $baseUrl = rtrim((string) config('services.google_books.base_url', 'https://www.googleapis.com/books/v1'), '/');
+        $apiKey = config('services.google_books.api_key');
+
+        $query = ['q' => "isbn:{$normalizedIsbn}"];
+        if (!empty($apiKey)) {
+            $query['key'] = $apiKey;
+        }
+
+        try {
+            $response = Http::timeout(10)->get("{$baseUrl}/volumes", $query);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'error' => 'Google Books APIとの通信に失敗しました。時間をおいて再度お試しください。',
+            ], 502);
+        }
+
+        if ($response->failed()) {
+            return response()->json([
+                'error' => '書籍情報の取得に失敗しました。',
+            ], 502);
+        }
+
+        $volumeInfo = $response->json('items.0.volumeInfo');
+        if (!is_array($volumeInfo)) {
+            return response()->json([
+                'error' => '該当する書籍が見つかりませんでした。',
+            ], 404);
+        }
+
+        $authors = $volumeInfo['authors'] ?? [];
+        $imageLinks = $volumeInfo['imageLinks'] ?? [];
+        $rawImageUrl = $imageLinks['thumbnail'] ?? $imageLinks['smallThumbnail'] ?? null;
+        $imageUrl = is_string($rawImageUrl)
+            ? preg_replace('/^http:/i', 'https:', $rawImageUrl)
+            : null;
+
+        return response()->json([
+            'title' => $volumeInfo['title'] ?? '',
+            'author' => is_array($authors) ? implode(', ', $authors) : '',
+            'isbn' => $normalizedIsbn,
+            'published_date' => $volumeInfo['publishedDate'] ?? null,
+            'description' => $volumeInfo['description'] ?? '',
+            'image_url' => $imageUrl,
+        ]);
     }
 
     /**

@@ -15,6 +15,9 @@ Route::get('/', function () {
 // ランキング表示（ゲストアクセス可能）
 Route::get('/ranking', RankingController::class)->name('ranking.index');
 
+// ISBN検索
+Route::get('/books/isbn/{isbn}', [BookController::class, 'searchByIsbn'])->name('books.isbn');
+
 Route::middleware(['auth'])->group(function () {
     // ジャンル管理機能（全アクション認証必須）
     Route::resource('genres', GenreController::class);
