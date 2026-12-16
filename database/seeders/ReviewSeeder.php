@@ -14,60 +14,53 @@ class ReviewSeeder extends Seeder
         $users = User::all();
         $books = Book::all();
 
-        // ユーザーまたは書籍が存在しない場合は処理しない
         if ($users->isEmpty() || $books->isEmpty()) {
             return;
         }
 
-        // レビュー用ダミーコメントテンプレート
-        $comments = [
+        $commentsByRating = [
             5 => [
-                '大変勉強になりました。何度も読み返したい名著です！',
-                '図解が分かりやすく、初心者でもスラスラ読めました。最高の一冊です。',
-                '期待以上の内容でした！実践的なコード例が多く非常に役立ちました。',
-                '構成が素晴らしく、最後まで集中して読めました。非常におすすめです。',
+                '素晴らしい本でした！',
+                '人生が変わりました。',
+                '何度も読み返しています。',
             ],
             4 => [
-                '全体的に分かりやすく、スムーズに理解できました。満足しています。',
-                '実務で役立つノウハウが詰まっています。手元に置いておきたい一冊です。',
-                '要点が綺麗に整理されており、知識の再確認にぴったりでした。',
-                '少し難しい部分もありましたが、解説が丁寧で理解を深められました。',
+                'とても参考になりました。',
+                '読みやすくておすすめです。',
+                '期待通りの内容でした。',
             ],
             3 => [
-                '基本的な内容は網羅されていますが、もう少し応用例があると良かったです。',
-                '入門書としては良いですが、経験者には物足りないかもしれません。',
-                '内容は悪くないですが、図解がもう少し多いとより理解しやすいと感じました。',
+                '普通でした。',
+                '可もなく不可もなく。',
+                '期待したほどではなかった。',
+            ],
+            2 => [
+                '少し期待外れでした。',
+                '内容が薄い印象。',
+                'もう少し深掘りしてほしかった。',
+            ],
+            1 => [
+                '残念ながら合いませんでした。',
+                '期待と違いました。',
             ],
         ];
 
-        // 各書籍に配分するレビュー件数（計32件になるよう11冊に配分）
-        // 3件×8冊 + 4件x2冊 + 2件x1冊 = 32件
-        $reviewCountsPerBook = [3, 4, 3, 3, 2, 4, 3, 3, 3, 2, 2];
+        foreach ($books as $book) {
+            $maxCount = min(4, $users->count());
+            $reviewCount = $maxCount >= 2 ? rand(2, $maxCount) : $maxCount;
+            $reviewers = $users->random($reviewCount);
 
-        $reviewIndex = 0;
-
-        foreach ($books as $bIndex => $book) {
-            $count = $reviewCountsPerBook[$bIndex % count($reviewCountsPerBook)];
-
-            // ユーザーをシャッフルして重複評価を防止
-            $shuffledUsers = $users->shuffle();
-
-            for ($i = 0; $i < $count; $i++) {
-                $user = $shuffledUsers[$i % $shuffledUsers->count()];
-
-                // 評価を 3〜5 で順次割り当て
-                $rating = [5, 4, 3, 5, 4][$reviewIndex % 5];
-                $commentList = $comments[$rating];
-                $comment = $commentList[$i % count($commentList)];
+            foreach ($reviewers as $reviewer) {
+                $rating = rand(1, 5);
+                $templates = $commentsByRating[$rating];
+                $comment = $templates[array_rand($templates)];
 
                 Review::create([
-                    'user_id' => $user->id,
+                    'user_id' => $reviewer->id,
                     'book_id' => $book->id,
                     'rating' => $rating,
                     'comment' => $comment,
                 ]);
-
-                $reviewIndex++;
             }
         }
     }

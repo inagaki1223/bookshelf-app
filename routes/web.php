@@ -3,7 +3,9 @@
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\GenreController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\RankingController;
+use App\Http\Controllers\ReadingPlanController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ReviewLikeController;
 use Illuminate\Support\Facades\Route;
@@ -37,6 +39,18 @@ Route::middleware(['auth'])->group(function () {
 
     // レビューいいねトグル（本実装）
     Route::post('/reviews/{review}/like', [ReviewLikeController::class, 'toggle'])->name('reviews.like');
+
+    // 読書計画機能（本実装）
+    Route::match(['post', 'patch'], '/reading-plans/{reading_plan}/complete', [ReadingPlanController::class, 'complete'])
+        ->name('reading-plans.complete');
+    Route::resource('reading-plans', ReadingPlanController::class)
+        ->except(['show']);
+
+    // 通知機能（本実装）
+    Route::get('/notifications', [NotificationController::class, 'index'])
+        ->name('notifications.index');
+    Route::match(['post', 'patch'], '/notifications/{notification}/read', [NotificationController::class, 'read'])
+        ->name('notifications.read');
 });
 
 // 公開ルート（閲覧用）
@@ -44,9 +58,5 @@ Route::resource('books', BookController::class)->only(['index', 'show']);
 
 //ダミールート
 Route::middleware('auth')->group(function () {
-    Route::get('/reading-plans', fn() => 'reading-plans index')->name('reading-plans.index');
-    Route::get('/reading-plans/create', fn() => 'reading-plans create')->name('reading-plans.create');
-    Route::post('/reading-plans', fn() => redirect()->route('reading-plans.index'))->name('reading-plans.store');
-    Route::get('/notifications', fn() => 'notifications index')->name('notifications.index');
     Route::get('/reports', fn() => 'reports index')->name('reports.index');
 });

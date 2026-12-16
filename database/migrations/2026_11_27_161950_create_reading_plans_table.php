@@ -11,12 +11,10 @@ return new class extends Migration {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->foreignId('book_id')->constrained()->cascadeOnDelete();
-            $table->string('status', 30)->default('planned');
+            $table->string('status', 30)->default('in_progress');
             $table->date('target_date')->nullable();
-            $table->text('note')->nullable();
+            $table->timestamp('completed_at')->nullable();
             $table->timestamps();
-
-            $table->unique(['user_id', 'book_id']);
         });
     }
 

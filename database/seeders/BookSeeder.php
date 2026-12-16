@@ -14,8 +14,8 @@ class BookSeeder extends Seeder
      */
     public function run(): void
     {
-        $user = User::first();
-        if (! $user) {
+        $users = User::all();
+        if ($users->isEmpty()) {
             return;
         }
 
@@ -125,7 +125,7 @@ class BookSeeder extends Seeder
             $book = Book::firstOrCreate(
                 ['isbn' => $data['isbn']],
                 [
-                    'user_id' => $user->id,
+                    'user_id' => $users->random()->id,
                     'title' => $data['title'],
                     'author' => $data['author'],
                     'published_date' => $data['published_date'],
@@ -139,3 +139,4 @@ class BookSeeder extends Seeder
         }
     }
 }
+
