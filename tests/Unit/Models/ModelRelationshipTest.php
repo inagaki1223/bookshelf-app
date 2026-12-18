@@ -101,4 +101,12 @@ class ModelRelationshipTest extends TestCase
         $this->assertEquals($book->id, $review->book->id);
         $this->assertTrue($review->likedByUsers->contains($user));
     }
+
+    public function test_reading_plan_relationships(): void
+    {
+        $plan = \App\Models\ReadingPlan::factory()->create();
+
+        $this->assertInstanceOf(\App\Models\User::class, $plan->user);
+        $this->assertInstanceOf(\App\Models\Book::class, $plan->book);
+    }
 }
