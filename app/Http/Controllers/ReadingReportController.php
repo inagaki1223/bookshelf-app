@@ -34,12 +34,12 @@ class ReadingReportController extends Controller
         // 2. 評価分布（1〜5星を 0-indexed の Collection で用意）
         $countsByRating = $reviews->groupBy('rating')->map->count();
         $ratingDistribution = collect(range(1, 5))->map(
-            fn(int $rating): int => (int) $countsByRating->get($rating, 0)
+            fn (int $rating): int => (int) $countsByRating->get($rating, 0)
         );
 
         // 3. 高評価書籍 TOP5（4星以上、評価降順・同点は新しいレビュー/ID降順）
         $topRatedBooks = $reviews
-            ->filter(fn(Review $review): bool => $review->rating >= 4 && $review->book !== null)
+            ->filter(fn (Review $review): bool => $review->rating >= 4 && $review->book !== null)
             ->sort(function (Review $a, Review $b): int {
                 $ratingCmp = $b->rating <=> $a->rating;
                 if ($ratingCmp !== 0) {
@@ -50,7 +50,7 @@ class ReadingReportController extends Controller
             })
             ->take(5)
             ->values()
-            ->map(fn(Review $review): array => [
+            ->map(fn (Review $review): array => [
                 'id' => $review->book->id,
                 'title' => $review->book->title,
                 'author' => $review->book->author,
@@ -59,12 +59,12 @@ class ReadingReportController extends Controller
 
         // 4. ジャンル別評価傾向 TOP5（平均評価降順・同点は件数降順）
         $genreRatings = $reviews
-            ->filter(fn(Review $review): bool => $review->book !== null)
-            ->flatMap(fn(Review $review) => $review->book->genres->map(fn($genre) => [
+            ->filter(fn (Review $review): bool => $review->book !== null)
+            ->flatMap(fn (Review $review) => $review->book->genres->map(fn ($genre) => [
                 'genre' => $genre,
                 'rating' => $review->rating,
             ]))
-            ->groupBy(fn(array $item): int => $item['genre']->id)
+            ->groupBy(fn (array $item): int => $item['genre']->id)
             ->map(function (Collection $items): array {
                 $genre = $items->first()['genre'];
 

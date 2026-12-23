@@ -43,7 +43,7 @@ class ProcessReadingPlansCommand extends Command
                 ->get();
 
             foreach ($plans as $plan) {
-                if (!$plan->user) {
+                if (! $plan->user) {
                     continue;
                 }
 
