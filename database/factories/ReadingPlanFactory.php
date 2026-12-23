@@ -28,7 +28,7 @@ class ReadingPlanFactory extends Factory
 
     public function completed(): static
     {
-        return $this->state(fn(array $attributes): array => [
+        return $this->state(fn (array $attributes): array => [
             'status' => ReadingPlanStatus::Completed,
             'completed_at' => now(),
         ]);

@@ -35,7 +35,7 @@ class BookController extends Controller
             });
         }
 
-        if (!empty($genreId)) {
+        if (! empty($genreId)) {
             $query->whereHas('genres', function ($q) use ($genreId) {
                 $q->where('genres.id', $genreId);
             });
@@ -63,7 +63,7 @@ class BookController extends Controller
     {
         $normalizedIsbn = preg_replace('/[^0-9]/', '', $isbn) ?? '';
 
-        if (!preg_match('/^\d{13}$/', $normalizedIsbn)) {
+        if (! preg_match('/^\d{13}$/', $normalizedIsbn)) {
             return response()->json([
                 'error' => 'ISBNは13桁の数字で入力してください。',
             ], 422);
@@ -73,7 +73,7 @@ class BookController extends Controller
         $apiKey = config('services.google_books.api_key');
 
         $query = ['q' => "isbn:{$normalizedIsbn}"];
-        if (!empty($apiKey)) {
+        if (! empty($apiKey)) {
             $query['key'] = $apiKey;
         }
 
@@ -92,7 +92,7 @@ class BookController extends Controller
         }
 
         $volumeInfo = $response->json('items.0.volumeInfo');
-        if (!is_array($volumeInfo)) {
+        if (! is_array($volumeInfo)) {
             return response()->json([
                 'error' => '該当する書籍が見つかりませんでした。',
             ], 404);

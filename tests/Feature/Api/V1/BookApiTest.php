@@ -59,7 +59,7 @@ class BookApiTest extends TestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.title', 'Laravel実践入門');
 
-        $this->getJson('/api/v1/books?genre_id=' . $genre2->id)
+        $this->getJson('/api/v1/books?genre_id='.$genre2->id)
             ->assertStatus(200)
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.title', '銀河鉄道の夜');
@@ -133,7 +133,7 @@ class BookApiTest extends TestCase
             'genres' => [$genre->id],
         ];
 
-        $this->withHeader('Authorization', 'Bearer ' . $token)
+        $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/books', $payload)
             ->assertStatus(201);
     }
@@ -155,7 +155,7 @@ class BookApiTest extends TestCase
             'comment' => 'とても分かりやすいです。',
         ]);
 
-        $this->getJson('/api/v1/books/' . $book->id)
+        $this->getJson('/api/v1/books/'.$book->id)
             ->assertStatus(200)
             ->assertJsonPath('data.title', '詳細テスト書籍')
             ->assertJsonPath('data.average_rating', 5)
@@ -182,19 +182,19 @@ class BookApiTest extends TestCase
         $book->genres()->attach($genre1->id);
 
         // 未認証は 401
-        $this->putJson('/api/v1/books/' . $book->id, [
+        $this->putJson('/api/v1/books/'.$book->id, [
             'title' => '未認証更新タイトル',
         ])->assertStatus(401);
 
         // 他ユーザーは 403
         Sanctum::actingAs($otherUser);
-        $this->putJson('/api/v1/books/' . $book->id, [
+        $this->putJson('/api/v1/books/'.$book->id, [
             'title' => '他人更新タイトル',
         ])->assertStatus(403);
 
         // 所有者は正常更新（200）
         Sanctum::actingAs($owner);
-        $this->putJson('/api/v1/books/' . $book->id, [
+        $this->putJson('/api/v1/books/'.$book->id, [
             'title' => '更新後タイトル',
             'genres' => [$genre2->id],
         ])
@@ -208,7 +208,7 @@ class BookApiTest extends TestCase
         ]);
 
         // バリデーションエラー（422）
-        $this->putJson('/api/v1/books/' . $book->id, [
+        $this->putJson('/api/v1/books/'.$book->id, [
             'genres' => [],
         ])
             ->assertStatus(422)
@@ -227,17 +227,17 @@ class BookApiTest extends TestCase
         ]);
 
         // 未認証は 401
-        $this->deleteJson('/api/v1/books/' . $book->id)
+        $this->deleteJson('/api/v1/books/'.$book->id)
             ->assertStatus(401);
 
         // 他ユーザーは 403
         Sanctum::actingAs($otherUser);
-        $this->deleteJson('/api/v1/books/' . $book->id)
+        $this->deleteJson('/api/v1/books/'.$book->id)
             ->assertStatus(403);
 
         // 所有者は正常削除（200）
         Sanctum::actingAs($owner);
-        $this->deleteJson('/api/v1/books/' . $book->id)
+        $this->deleteJson('/api/v1/books/'.$book->id)
             ->assertStatus(200)
             ->assertJson([
                 'message' => '書籍および関連データを正常に削除しました。',

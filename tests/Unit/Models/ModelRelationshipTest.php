@@ -4,10 +4,11 @@ namespace Tests\Unit\Models;
 
 use App\Models\Book;
 use App\Models\Genre;
+use App\Models\ReadingPlan;
 use App\Models\Review;
 use App\Models\User;
-use Illuminate\Support\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class ModelRelationshipTest extends TestCase
@@ -104,9 +105,9 @@ class ModelRelationshipTest extends TestCase
 
     public function test_reading_plan_relationships(): void
     {
-        $plan = \App\Models\ReadingPlan::factory()->create();
+        $plan = ReadingPlan::factory()->create();
 
-        $this->assertInstanceOf(\App\Models\User::class, $plan->user);
-        $this->assertInstanceOf(\App\Models\Book::class, $plan->book);
+        $this->assertInstanceOf(User::class, $plan->user);
+        $this->assertInstanceOf(Book::class, $plan->book);
     }
 }

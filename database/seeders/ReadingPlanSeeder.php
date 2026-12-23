@@ -28,7 +28,7 @@ class ReadingPlanSeeder extends Seeder
 
         $books = Book::orderBy('id')->take(6)->get();
 
-        if (!$yamada || !$suzuki || $books->count() < 6) {
+        if (! $yamada || ! $suzuki || $books->count() < 6) {
             return;
         }
 

@@ -48,7 +48,7 @@ class BookSearchAndIsbnTest extends TestCase
         $novelBook = Book::factory()->create(['title' => '夜の物語']);
         $novelBook->genres()->attach($genreNovel->id);
 
-        $response = $this->get('/books?genre=' . $genreTech->id);
+        $response = $this->get('/books?genre='.$genreTech->id);
 
         $response->assertStatus(200)
             ->assertSee('PHPアーキテクチャ')
@@ -136,11 +136,11 @@ class BookSearchAndIsbnTest extends TestCase
             'sort' => 'oldest',
         ];
 
-        $response = $this->get('/books?' . http_build_query($query));
+        $response = $this->get('/books?'.http_build_query($query));
 
         $response->assertStatus(200);
 
-        $expectedPage2Url = '/books?' . http_build_query($query + ['page' => 2]);
+        $expectedPage2Url = '/books?'.http_build_query($query + ['page' => 2]);
         $this->assertStringContainsString(
             $expectedPage2Url,
             str_replace('&amp;', '&', $response->getContent())

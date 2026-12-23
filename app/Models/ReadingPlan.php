@@ -61,7 +61,7 @@ class ReadingPlan extends Model
 
     public function scopeFilterByStatus(Builder $query, ?string $status): Builder
     {
-        if (!is_string($status) || $status === '') {
+        if (! is_string($status) || $status === '') {
             return $query;
         }
 

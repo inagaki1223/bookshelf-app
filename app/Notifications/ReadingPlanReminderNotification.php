@@ -13,8 +13,7 @@ class ReadingPlanReminderNotification extends Notification
     public function __construct(
         public readonly ReadingPlan $readingPlan,
         public readonly string $timing
-    ) {
-    }
+    ) {}
 
     /**
      * 通知送信チャネルを指定する
